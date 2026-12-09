@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Essays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, private, unhurried — a writer's own desk.
+   IDEA: a manuscript page beside an index card of titles.
+   PICTURE: the open page itself, wide and calm, with the essay set in a book face.
+   COLOUR and TYPE: white paper, near-black ink, one ink-blue accent; Newsreader for writing, Source Sans 3 for controls.
+   LAYOUT: index column left, page right; below 760px one at a time. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161b);--side:light-dark(#f3f4f7,#1b1e25);--ink:light-dark(#1b1d22,#ebe8e1);--mute:light-dark(#5f6470,#9ea3ad);--line:light-dark(#e2e4ea,#2b2f38);--acc:light-dark(#2346a0,#93acff);--accbg:light-dark(#e8edfa,#232c45);--warn:light-dark(#a32020,#ff9b9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;max-height:100vh;position:sticky;top:0}
+.top{padding:24px 20px 12px}
+.top h1{font:600 32px/1.05 Newsreader,Georgia,serif;margin:0 0 4px}
+.top p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.new{width:100%}
+.find{margin:12px 20px;position:relative}
+.find input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.scrollarea{flex:1;overflow-y:auto;padding-bottom:12px}
+#list{list-style:none;margin:0;padding:0 12px 12px}
+.cats{margin:4px 12px 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.cathead{display:flex;align-items:center;justify-content:space-between;padding:0 0 0 8px}
+.cathead span{font-size:13px;font-weight:600;color:var(--mute)}
+.link{border:0;background:none;color:var(--acc);font-weight:600;padding:0 8px;font-size:14px}
+#catList{list-style:none;margin:0;padding:0}
+.cat{display:flex;width:100%;justify-content:space-between;gap:8px;align-items:center;border:0;background:none;text-align:start;min-height:40px;padding:0 8px;font-size:15px}
+.cat:hover{background:var(--bg)}
+.cat[aria-current=true]{background:var(--accbg);color:var(--acc);font-weight:600}
+.cat .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .n{color:var(--mute);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.mrow{display:flex;gap:6px;align-items:center;padding:3px 0}
+.fld{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.mrow .fld{flex:1}
+.mrow button{min-height:40px;padding:0 10px;font-size:14px;color:var(--warn);flex:none}
+#catForm{display:grid;gap:8px;padding:8px}
+#catForm label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+#catForm .row{display:flex;gap:8px}
+#catForm .row button{flex:1}
+#catMsg{margin:0;font-size:13px;color:var(--warn)}
+#catMsg:empty{display:none}
+.listhead{margin:8px 20px 4px;font-size:13px;color:var(--mute)}
+#list li button{display:block;width:100%;text-align:start;border:0;background:none;padding:12px;height:auto;border-radius:8px}
+#list li button:hover{background:var(--bg)}
+#list li button[aria-current=true]{background:var(--accbg)}
+#list strong{display:block;font:600 17px/1.3 Newsreader,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px;padding:12px}
+.backup{border-top:1px solid var(--line);padding:12px 20px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.backup button,.backup label{flex:1 1 120px;font-size:14px}
+.backup label{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0 12px}
+.backup label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.backup p{flex-basis:100%;margin:0;color:var(--mute);font-size:13px}
+</style>
+<div class="app" id="app">
+<aside id="side">
+  <div class="top">
+    <h1>My essays</h1>
+    <p id="where">Opening your notebook…</p>
+    <button class="pri new" id="newBtn" disabled>New essay</button>
+  </div>
+  <div class="find"><label class="sr" for="q">Search essays</label><input id="q" type="search" placeholder="Search titles and text" autocomplete="off"></div>
+  <div class="scrollarea">
+  <nav class="cats" aria-label="Categories">
+    <div class="cathead"><span>Categories</span><button class="link" id="manage">Edit</button></div>
+    <ul id="catList"></ul>
+    <button class="link" id="addCat" style="min-height:40px">+ New category</button>
+    <form id="catForm" hidden>
+      <label>Name<input class="fld" id="catName" maxlength="60" autocomplete="off" placeholder="e.g. Ethics"></label>
+      <label>Put it under<select class="fld" id="catParent"></select></label>
+      <p id="catMsg" role="alert"></p>
+      <div class="row"><button type="button" id="catCancel">Cancel</button><button class="pri" type="submit">Add</button></div>
+    </form>
+  </nav>
+  <p class="listhead" id="listHead"></p>
+  <ul id="list"><li class="empty">Loading…</li></ul>
+  </div>
+  <div class="backup">
+    <button id="exp">Export backup</button>
+    <label>Import backup<input id="imp" type="file" accept=".json,application/json" class="sr"></label>
+    <p id="bmsg">Essays live in this browser. Export a backup now and then.</p>
+  </div>
+</aside>
+
+<style>
+main{display:flex;flex-direction:column;min-height:100vh}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.bar .grow{flex:1}
+#back{display:none}
+#status{color:var(--mute);font-size:14px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:64px}
+.seg button[aria-pressed=true]{background:var(--accbg);color:var(--acc);font-weight:600}
+.del{color:var(--warn)}
+.page{width:100%;max-width:760px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px;flex:1}
+#title{width:100%;border:0;background:none;color:var(--ink);font:600 clamp(32px,4.5vw,48px)/1.08 Newsreader,Georgia,serif;padding:0;margin:0 0 8px;text-wrap:balance}
+#title::placeholder,#body::placeholder{color:var(--mute);opacity:.7}
+.meta{color:var(--mute);font-size:14px;margin:0 0 28px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.catpick{display:inline-flex;align-items:center;gap:8px}
+.catpick select{font:inherit;font-size:15px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;max-width:60vw}
+.rcat{color:var(--acc);font-weight:600}
+#body{width:100%;border:0;background:none;color:var(--ink);font:19px/1.75 Newsreader,Georgia,serif;resize:none;padding:0;min-height:50vh;overflow:hidden}
+#title:focus,#body:focus{outline:none}
+#read h2{font:600 clamp(32px,4.5vw,48px)/1.08 Newsreader,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+#read .txt p{font:19px/1.75 Newsreader,Georgia,serif;margin:0 0 1.1em;white-space:pre-wrap}
+#read .txt p:first-child::first-letter{font-size:3.2em;float:left;line-height:.9;margin:.06em .08em 0 0;color:var(--acc)}
+.welcome{max-width:520px;margin:12vh auto 0;text-align:center;padding:0 16px}
+.welcome h2{font:600 36px/1.1 Newsreader,Georgia,serif;margin:0 0 12px}
+.welcome p{color:var(--mute);margin:0 0 24px}
+.confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accbg);padding:12px max(4vw,16px)}
+.confirm.on{display:flex}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;max-height:none;border-right:0;min-height:100vh}
+  .app.editing aside{display:none}
+  .app:not(.editing) main{display:none}
+  #back{display:inline-block}
+}
+</style>
+<main id="main">
+  <div class="bar" id="bar" hidden>
+    <button id="back">← All essays</button>
+    <div class="seg" role="group" aria-label="View"><button id="mEdit" aria-pressed="true">Write</button><button id="mRead" aria-pressed="false">Read</button></div>
+    <span class="grow"></span>
+    <span id="status" aria-live="polite"></span>
+    <button class="del" id="delBtn">Delete</button>
+  </div>
+  <div class="confirm" id="confirm" role="alertdialog" aria-label="Confirm delete">
+    <span class="grow">Delete this essay?</span>
+    <button id="noDel">Keep it</button><button class="pri" id="yesDel" style="background:var(--warn);border-color:var(--warn)">Delete</button>
+  </div>
+  <div class="welcome" id="welcome">
+    <h2>A quiet place to write</h2>
+    <p>Your essays are kept privately in this browser on this device, and save as you type. Nobody else who visits the site can see them.</p>
+    <button class="pri" id="newBtn2" disabled>Start an essay</button>
+  </div>
+  <div class="page" id="edit" hidden>
+    <label class="sr" for="title">Title</label>
+    <input id="title" placeholder="Untitled" autocomplete="off">
+    <div class="meta"><label class="catpick">Category <select id="catSel"></select></label><span id="dateM"></span><span id="countM"></span></div>
+    <label class="sr" for="body">Essay</label>
+    <textarea id="body" placeholder="Begin writing…"></textarea>
+  </div>
+  <article class="page" id="read" hidden>
+    <h2 id="rTitle"></h2>
+    <div class="meta"><span class="rcat" id="rCat"></span><span id="rDate"></span><span id="rCount"></span></div>
+    <div class="txt" id="rText"></div>
+  </article>
+</main>
+</div>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LS='my-essays.v1',LSC='my-essays.cats.v1';
+const essays=new Map();
+let cats=[],cur=null,mode='edit',q='',filter='all',managing=false;
+const dirty=new Set();
+let saveTimer=null,toastTimer=null,undoItem=null;
+
+const fmt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const words=s=>{const m=(s||'').trim().match(/\S+/g);return m?m.length:0};
+const countText=s=>{const w=words(s);return w+(w===1?' word':' words')+' · '+Math.max(1,Math.ceil(w/230))+' min read'};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+function setStatus(t){$('status').textContent=t}
+
+/* ---------- categories ---------- */
+function loadCats(){
+  let raw=null;try{raw=localStorage.getItem(LSC)}catch(err){}
+  if(raw===null){cats=[{id:'philosophy',name:'Philosophy',parent:null},{id:'maths',name:'Maths',parent:null},{id:'ai',name:'AI',parent:null}];saveCats();return}
+  try{const a=JSON.parse(raw);cats=Array.isArray(a)?a.filter(c=>c&&typeof c.id==='string').map(cleanCat):[]}catch(err){cats=[]}
+}
+const cleanCat=c=>({id:c.id,name:String(c.name||'Untitled').slice(0,60),parent:typeof c.parent==='string'&&c.parent?c.parent:null});
+function saveCats(){try{localStorage.setItem(LSC,JSON.stringify(cats))}catch(err){}}
+const catById=id=>cats.find(c=>c.id===id);
+const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'});
+const kids=pid=>cats.filter(c=>c.parent===pid).sort(byName);
+const tops=()=>cats.filter(c=>!c.parent||!catById(c.parent)).sort(byName);
+function walk(fn){const seen=new Set();const go=(c,d)=>{if(seen.has(c.id))return;seen.add(c.id);fn(c,d);for(const k of kids(c.id))go(k,d+1)};for(const c of tops())go(c,0)}
+function descendants(id){const s=new Set([id]);let grew=true;while(grew){grew=false;for(const c of cats)if(c.parent&&s.has(c.parent)&&!s.has(c.id)){s.add(c.id);grew=true}}return s}
+function catPath(id){const out=[];let c=catById(id),g=0;while(c&&g++<20){out.unshift(c.name);c=c.parent?catById(c.parent):null}return out.join(' › ')}
+const catOf=e=>e.cat&&catById(e.cat)?e.cat:'';
+const written=()=>[...essays.values()].filter(e=>e.title||e.body);
+function inFilter(e){
+  if(filter==='all')return true;
+  if(filter==='none')return !catOf(e);
+  return descendants(filter).has(catOf(e));
+}
+function filterName(){return filter==='all'?'All essays':filter==='none'?'No category':catPath(filter)}
+
+function fillSelect(sel,firstLabel,value){
+  sel.textContent='';
+  const o=el('option',null,firstLabel);o.value='';sel.append(o);
+  walk((c,d)=>{const op=el('option',null,catPath(c.id));op.value=c.id;sel.append(op)});
+  sel.value=value&&catById(value)?value:'';
+}
+
+function renderCats(){
+  if(filter!=='all'&&filter!=='none'&&!catById(filter))filter='all';
+  const ul=$('catList');ul.textContent='';
+  const all=written();
+  if(!managing){
+    const row=(id,label,depth,n)=>{
+      const li=el('li'),b=el('button','cat');
+      b.style.paddingInlineStart=(8+depth*18)+'px';
+      b.append(el('span','nm',label),el('span','n',String(n)));
+      b.setAttribute('aria-current',filter===id?'true':'false');
+      b.addEventListener('click',()=>{filter=id;renderCats();renderList()});
+      li.append(b);ul.append(li);
+    };
+    row('all','All essays',0,all.length);
+    walk((c,d)=>{const set=descendants(c.id);row(c.id,c.name,d,all.filter(e=>set.has(catOf(e))).length)});
+    const none=all.filter(e=>!catOf(e)).length;
+    if(none&&cats.length)row('none','No category',0,none);
+  }else{
+    if(!cats.length)ul.append(el('li','empty','No categories yet.'));
+    walk((c,d)=>{
+      const li=el('li','mrow');li.style.paddingInlineStart=(d*18)+'px';
+      const inp=el('input','fld');inp.value=c.name;inp.maxLength=60;inp.setAttribute('aria-label','Rename '+c.name);
+      inp.addEventListener('change',()=>{const v=inp.value.trim();if(v){c.name=v;saveCats();renderList();refreshSelects()}else inp.value=c.name});
+      const del=el('button',null,'Delete');del.setAttribute('aria-label','Delete '+c.name);
+      del.addEventListener('click',()=>{
+        if(del.dataset.armed){removeCat(c.id);return}
+        del.dataset.armed='1';del.textContent='Sure?';
+        setTimeout(()=>{if(del.isConnected){delete del.dataset.armed;del.textContent='Delete'}},4000);
+      });
+      li.append(inp,del);ul.append(li);
+    });
+  }
+  $('manage').textContent=managing?'Done':'Edit';
+  refreshSelects();
+}
+function refreshSelects(){
+  fillSelect($('catParent'),'Top level (new category)',$('catParent').value||(filter!=='all'&&filter!=='none'?filter:''));
+  const e=essays.get(cur);fillSelect($('catSel'),'No category',e?catOf(e):'');
+}
+function removeCat(id){
+  const c=catById(id);if(!c)return;
+  for(const k of cats)if(k.parent===id)k.parent=c.parent;
+  for(const e of essays.values())if(e.cat===id)e.cat=c.parent||'';
+  cats=cats.filter(k=>k.id!==id);
+  saveCats();persistLocal();renderCats();renderList();if(cur)showEditor();
+}
+function openCatForm(){
+  $('catForm').hidden=false;$('addCat').hidden=true;$('catMsg').textContent='';$('catName').value='';
+  refreshSelects();$('catName').focus();
+}
+function closeCatForm(){$('catForm').hidden=true;$('addCat').hidden=false}
+$('catForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const name=$('catName').value.trim(),parent=$('catParent').value||null;
+  if(!name){$('catMsg').textContent='Give the category a name.';return}
+  if(cats.some(c=>c.parent===parent&&c.name.toLowerCase()===name.toLowerCase())){$('catMsg').textContent='There is already a category called that here.';return}
+  const c={id:newId(),name,parent};cats.push(c);saveCats();
+  closeCatForm();filter=c.id;renderCats();renderList();
+});
+
+/* ---------- list & editor ---------- */
+function renderList(){
+  const ul=$('list');ul.textContent='';
+  const needle=q.trim().toLowerCase();
+  const shown=[...essays.values()].filter(e=>(e.title||e.body||e.id===cur)&&inFilter(e)&&(!needle||(e.title+' '+e.body).toLowerCase().includes(needle))).sort((a,b)=>b.updated-a.updated);
+  const n=shown.filter(e=>e.title||e.body).length;
+  $('listHead').textContent=filterName()+' · '+n+(n===1?' essay':' essays');
+  if(!shown.length){ul.append(el('li','empty',needle?'No essays match that search.':filter==='all'?'No essays yet. Start one above.':'Nothing in this category yet.'));return}
+  for(const e of shown){
+    const li=el('li'),b=el('button');
+    const c=catOf(e),first=(e.body||'').trim().split(/\n/)[0];
+    b.append(el('strong',null,e.title||'Untitled'),el('small',null,fmt(e.updated)+(c?' · '+catPath(c):'')+(first?' — '+first:'')));
+    b.setAttribute('aria-current',e.id===cur?'true':'false');
+    b.addEventListener('click',()=>open(e.id));
+    li.append(b);ul.append(li);
+  }
+}
+
+function autosize(){const t=$('body');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+
+function showEditor(){
+  const e=essays.get(cur);
+  $('welcome').hidden=!!e;$('bar').hidden=!e;
+  $('confirm').classList.remove('on');
+  if(!e){$('edit').hidden=true;$('read').hidden=true;$('app').classList.remove('editing');return}
+  $('app').classList.add('editing');
+  $('mEdit').setAttribute('aria-pressed',mode==='edit');$('mRead').setAttribute('aria-pressed',mode==='read');
+  $('edit').hidden=mode!=='edit';$('read').hidden=mode!=='read';
+  const d='Started '+fmt(e.created)+(e.updated-e.created>60000?' · edited '+fmt(e.updated):'');
+  if(mode==='edit'){
+    if($('title').value!==e.title)$('title').value=e.title;
+    if($('body').value!==e.body)$('body').value=e.body;
+    fillSelect($('catSel'),'No category',catOf(e));
+    $('dateM').textContent=d;$('countM').textContent=countText(e.body);
+    autosize();
+  }else{
+    $('rTitle').textContent=e.title||'Untitled';$('rCat').textContent=catOf(e)?catPath(catOf(e)):'';
+    $('rDate').textContent=d;$('rCount').textContent=countText(e.body);
+    const box=$('rText');box.textContent='';
+    const paras=(e.body||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+    if(!paras.length){const p=el('p',null,'Nothing written yet.');p.style.color='var(--mute)';box.append(p)}
+    for(const t of paras)box.append(el('p',null,t));
+  }
+}
+
+function open(id){
+  flush();cur=id;mode='edit';renderList();showEditor();window.scrollTo(0,0);
+  setTimeout(()=>{const e=essays.get(id);if(e)(e.title?$('body'):$('title')).focus({preventScroll:true})},0);
+}
+function create(){
+  const t=Date.now(),e={id:newId(),title:'',body:'',cat:filter!=='all'&&filter!=='none'?filter:'',created:t,updated:t};
+  essays.set(e.id,e);open(e.id);
+}
+
+/* ---------- saving ---------- */
+function persistLocal(){
+  try{localStorage.setItem(LS,JSON.stringify(written().map(({id,title,body,cat,created,updated})=>({id,title,body,cat:cat||'',created,updated}))))}
+  catch(err){setStatus('Could not save in this browser');return false}
+  return true;
+}
+function flush(){clearTimeout(saveTimer);if(!dirty.size)return;dirty.clear();if(persistLocal()&&cur)setStatus('Saved')}
+function schedule(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,600);setStatus('Editing…')}
+
+function onInput(){
+  const e=essays.get(cur);if(!e)return;
+  e.title=$('title').value;e.body=$('body').value;e.updated=Date.now();
+  dirty.add(cur);$('countM').textContent=countText(e.body);autosize();renderList();renderCats();schedule();
+}
+$('catSel').addEventListener('change',()=>{
+  const e=essays.get(cur);if(!e)return;
+  e.cat=$('catSel').value;dirty.add(cur);flush();renderCats();renderList();
+});
+
+/* ---------- delete with undo ---------- */
+function remove(){
+  const e=essays.get(cur);if(!e)return;
+  essays.delete(cur);dirty.delete(cur);undoItem={...e};cur=null;
+  persistLocal();renderList();renderCats();showEditor();
+  $('tMsg').textContent='Essay deleted';$('toast').classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');undoItem=null},7000);
+}
+function undo(){
+  if(!undoItem)return;const e=undoItem;undoItem=null;$('toast').classList.remove('on');
+  essays.set(e.id,e);persistLocal();renderCats();open(e.id);
+}
+
+/* ---------- backup ---------- */
+function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+$('exp').addEventListener('click',()=>{
+  flush();
+  const data=written().map(({id,title,body,cat,created,updated})=>({id,title,body,cat:cat||'',created,updated}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'my-essays',version:2,categories:cats,essays:data},null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='my-essays-backup-'+localDate()+'.json';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('bmsg').textContent='Backup saved: '+data.length+(data.length===1?' essay.':' essays.');
+});
+$('imp').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.essays;
+    if(!Array.isArray(list))throw 0;
+    if(Array.isArray(j.categories))for(const c of j.categories)if(c&&typeof c.id==='string'&&!catById(c.id))cats.push(cleanCat(c));
+    saveCats();
+    let n=0;
+    for(const e of list){
+      if(!e||typeof e.id!=='string')continue;
+      const have=essays.get(e.id),up=Number(e.updated)||Date.now();
+      if(have&&have.updated>=up)continue;
+      essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||up,updated:up});n++;
+    }
+    persistLocal();renderCats();renderList();if(cur)showEditor();
+    $('bmsg').textContent=n?'Imported '+n+(n===1?' essay.':' essays.'):'Nothing new in that backup.';
+  }catch(err){$('bmsg').textContent='That file isn\'t an essays backup.'}
+});
+
+/* ---------- events ---------- */
+$('newBtn').addEventListener('click',create);$('newBtn2').addEventListener('click',create);
+$('title').addEventListener('input',onInput);$('body').addEventListener('input',onInput);
+$('title').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('body').focus()}});
+$('q').addEventListener('input',ev=>{q=ev.target.value;renderList()});
+$('mEdit').addEventListener('click',()=>{mode='edit';showEditor()});
+$('mRead').addEventListener('click',()=>{flush();mode='read';showEditor()});
+$('back').addEventListener('click',()=>{flush();cur=null;renderList();showEditor()});
+$('delBtn').addEventListener('click',()=>{$('confirm').classList.add('on');$('noDel').focus()});
+$('noDel').addEventListener('click',()=>$('confirm').classList.remove('on'));
+$('yesDel').addEventListener('click',remove);
+$('tUndo').addEventListener('click',undo);
+$('manage').addEventListener('click',()=>{managing=!managing;closeCatForm();renderCats()});
+$('addCat').addEventListener('click',openCatForm);
+$('catCancel').addEventListener('click',closeCatForm);
+document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();flush()}});
+addEventListener('beforeunload',flush);
+addEventListener('resize',()=>{if(mode==='edit'&&cur)autosize()});
+
+/* ---------- start ---------- */
+loadCats();
+try{const a=JSON.parse(localStorage.getItem(LS)||'[]');for(const e of a)if(e&&typeof e.id==='string')essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||Date.now(),updated:Number(e.updated)||Date.now()})}catch(err){}
+$('where').textContent='Private to you. Saves as you type.';
+$('newBtn').disabled=false;$('newBtn2').disabled=false;
+renderCats();renderList();
+}
+</script>
+</body>
+</html>
