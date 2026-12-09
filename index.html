@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Essays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, private, unhurried — a writer's own desk.
+   IDEA: a manuscript page beside an index card of titles.
+   PICTURE: the open page itself, wide and calm, with the essay set in a book face.
+   COLOUR and TYPE: white paper, near-black ink, one ink-blue accent; Newsreader for writing, Source Sans 3 for controls.
+   LAYOUT: index column left, page right; below 760px one at a time. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14161b);--side:light-dark(#f3f4f7,#1b1e25);--ink:light-dark(#1b1d22,#ebe8e1);--mute:light-dark(#5f6470,#9ea3ad);--line:light-dark(#e2e4ea,#2b2f38);--acc:light-dark(#2346a0,#93acff);--accbg:light-dark(#e8edfa,#232c45);--warn:light-dark(#a32020,#ff9b9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;max-height:100vh;position:sticky;top:0}
+.top{padding:24px 20px 12px}
+.top h1{font:600 32px/1.05 Newsreader,Georgia,serif;margin:0 0 4px}
+.top p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.new{width:100%}
+.find{margin:12px 20px;position:relative}
+.find input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#list{list-style:none;margin:0;padding:0 12px 24px;overflow-y:auto;flex:1}
+#list li button{display:block;width:100%;text-align:start;border:0;background:none;padding:12px;height:auto;border-radius:8px}
+#list li button:hover{background:var(--bg)}
+#list li button[aria-current=true]{background:var(--accbg)}
+#list strong{display:block;font:600 17px/1.3 Newsreader,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px;padding:12px}
+.backup{border-top:1px solid var(--line);padding:12px 20px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.backup button,.backup label{flex:1 1 120px;font-size:14px}
+.backup label{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0 12px}
+.backup label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.backup p{flex-basis:100%;margin:0;color:var(--mute);font-size:13px}
+</style>
+<div class="app" id="app">
+<aside id="side">
+  <div class="top">
+    <h1>My essays</h1>
+    <p id="where">Opening your notebook…</p>
+    <button class="pri new" id="newBtn" disabled>New essay</button>
+  </div>
+  <div class="find"><label class="sr" for="q">Search essays</label><input id="q" type="search" placeholder="Search titles and text" autocomplete="off"></div>
+  <ul id="list"><li class="empty">Loading…</li></ul>
+  <div class="backup">
+    <button id="exp">Export backup</button>
+    <label>Import backup<input id="imp" type="file" accept=".json,application/json" class="sr"></label>
+    <p id="bmsg">Essays live in this browser. Export a backup now and then.</p>
+  </div>
+</aside>
+
+<style>
+main{display:flex;flex-direction:column;min-height:100vh}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.bar .grow{flex:1}
+#back{display:none}
+#status{color:var(--mute);font-size:14px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:64px}
+.seg button[aria-pressed=true]{background:var(--accbg);color:var(--acc);font-weight:600}
+.del{color:var(--warn)}
+.page{width:100%;max-width:760px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 120px;flex:1}
+#title{width:100%;border:0;background:none;color:var(--ink);font:600 clamp(32px,4.5vw,48px)/1.08 Newsreader,Georgia,serif;padding:0;margin:0 0 8px;text-wrap:balance}
+#title::placeholder,#body::placeholder{color:var(--mute);opacity:.7}
+.meta{color:var(--mute);font-size:14px;margin:0 0 28px;display:flex;flex-wrap:wrap;gap:4px 16px}
+#body{width:100%;border:0;background:none;color:var(--ink);font:19px/1.75 Newsreader,Georgia,serif;resize:none;padding:0;min-height:50vh;overflow:hidden}
+#title:focus,#body:focus{outline:none}
+#read h2{font:600 clamp(32px,4.5vw,48px)/1.08 Newsreader,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+#read .txt p{font:19px/1.75 Newsreader,Georgia,serif;margin:0 0 1.1em;white-space:pre-wrap}
+#read .txt p:first-child::first-letter{font-size:3.2em;float:left;line-height:.9;margin:.06em .08em 0 0;color:var(--acc)}
+.welcome{max-width:520px;margin:12vh auto 0;text-align:center;padding:0 16px}
+.welcome h2{font:600 36px/1.1 Newsreader,Georgia,serif;margin:0 0 12px}
+.welcome p{color:var(--mute);margin:0 0 24px}
+.confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accbg);padding:12px max(4vw,16px)}
+.confirm.on{display:flex}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
+@media(max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;max-height:none;border-right:0;min-height:100vh}
+  .app.editing aside{display:none}
+  .app:not(.editing) main{display:none}
+  #back{display:inline-block}
+}
+</style>
+<main id="main">
+  <div class="bar" id="bar" hidden>
+    <button id="back">← All essays</button>
+    <div class="seg" role="group" aria-label="View"><button id="mEdit" aria-pressed="true">Write</button><button id="mRead" aria-pressed="false">Read</button></div>
+    <span class="grow"></span>
+    <span id="status" aria-live="polite"></span>
+    <button class="del" id="delBtn">Delete</button>
+  </div>
+  <div class="confirm" id="confirm" role="alertdialog" aria-label="Confirm delete">
+    <span class="grow">Delete this essay?</span>
+    <button id="noDel">Keep it</button><button class="pri" id="yesDel" style="background:var(--warn);border-color:var(--warn)">Delete</button>
+  </div>
+  <div class="welcome" id="welcome">
+    <h2>A quiet place to write</h2>
+    <p>Your essays are kept privately in this browser on this device, and save as you type. Nobody else who visits the site can see them.</p>
+    <button class="pri" id="newBtn2" disabled>Start an essay</button>
+  </div>
+  <div class="page" id="edit" hidden>
+    <label class="sr" for="title">Title</label>
+    <input id="title" placeholder="Untitled" autocomplete="off">
+    <div class="meta"><span id="dateM"></span><span id="countM"></span></div>
+    <label class="sr" for="body">Essay</label>
+    <textarea id="body" placeholder="Begin writing…"></textarea>
+  </div>
+  <article class="page" id="read" hidden>
+    <h2 id="rTitle"></h2>
+    <div class="meta"><span id="rDate"></span><span id="rCount"></span></div>
+    <div class="txt" id="rText"></div>
+  </article>
+</main>
+</div>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const essays=new Map();
+let db=null,uid=null,local=false,cur=null,mode='edit',q='';
+const dirty=new Set(),inflight=new Set(),queued=new Set();
+let saveTimer=null,toastTimer=null,undoItem=null;
+const LS='my-essays.v1';
+
+const fmt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const words=s=>{const m=(s||'').trim().match(/\S+/g);return m?m.length:0};
+const countText=s=>{const w=words(s);return w+(w===1?' word':' words')+' · '+Math.max(1,Math.ceil(w/230))+' min read'};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function setStatus(t){$('status').textContent=t}
+
+function renderList(){
+  const ul=$('list');ul.textContent='';
+  const all=[...essays.values()].filter(e=>e.title||e.body||e.id===cur);
+  const needle=q.trim().toLowerCase();
+  const shown=all.filter(e=>!needle||(e.title+' '+e.body).toLowerCase().includes(needle)).sort((a,b)=>b.updated-a.updated);
+  if(!shown.length){const li=document.createElement('li');li.className='empty';li.textContent=needle?'No essays match that search.':'No essays yet. Start one above.';ul.append(li);return}
+  for(const e of shown){
+    const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('strong'),m=document.createElement('small');
+    s.textContent=e.title||'Untitled';
+    const first=(e.body||'').trim().split(/\n/)[0];
+    m.textContent=fmt(e.updated)+(first?' — '+first:'');
+    b.append(s,m);b.setAttribute('aria-current',e.id===cur?'true':'false');
+    b.addEventListener('click',()=>open(e.id));
+    li.append(b);ul.append(li);
+  }
+}
+
+function autosize(){const t=$('body');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+
+function showEditor(){
+  const e=essays.get(cur);
+  $('welcome').hidden=!!e;$('bar').hidden=!e;
+  $('confirm').classList.remove('on');
+  if(!e){$('edit').hidden=true;$('read').hidden=true;$('app').classList.remove('editing');return}
+  $('app').classList.add('editing');
+  $('mEdit').setAttribute('aria-pressed',mode==='edit');$('mRead').setAttribute('aria-pressed',mode==='read');
+  $('edit').hidden=mode!=='edit';$('read').hidden=mode!=='read';
+  const d='Started '+fmt(e.created)+(e.updated-e.created>60000?' · edited '+fmt(e.updated):'');
+  if(mode==='edit'){
+    if($('title').value!==e.title)$('title').value=e.title;
+    if($('body').value!==e.body)$('body').value=e.body;
+    $('dateM').textContent=d;$('countM').textContent=countText(e.body);
+    autosize();
+  }else{
+    $('rTitle').textContent=e.title||'Untitled';$('rDate').textContent=d;$('rCount').textContent=countText(e.body);
+    const box=$('rText');box.textContent='';
+    const paras=(e.body||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+    if(!paras.length){const p=document.createElement('p');p.style.color='var(--mute)';p.textContent='Nothing written yet.';box.append(p)}
+    for(const t of paras){const p=document.createElement('p');p.textContent=t;box.append(p)}
+  }
+}
+
+function open(id){flush();cur=id;mode='edit';renderList();showEditor();window.scrollTo(0,0);setTimeout(()=>{const e=essays.get(id);(e&&!e.title?$('title'):$('body')).focus({preventScroll:true})},0)}
+
+function create(){
+  if(!db&&!local)return;
+  const t=Date.now(),e={id:newId(),title:'',body:'',created:t,updated:t};
+  essays.set(e.id,e);open(e.id);
+}
+
+/* ---------- saving ---------- */
+function persistLocal(){try{localStorage.setItem(LS,JSON.stringify([...essays.values()].filter(e=>e.title||e.body)))}catch(err){setStatus('Could not save in this browser')}}
+function doc(id){return db.collection('data/users/'+uid).doc(id)}
+
+async function save(id){
+  const e=essays.get(id);if(!e)return;
+  if(local){persistLocal();dirty.delete(id);if(id===cur)setStatus('Saved in this browser');return}
+  if(inflight.has(id)){queued.add(id);return}
+  inflight.add(id);dirty.delete(id);if(id===cur)setStatus('Saving…');
+  try{
+    await doc(id).set({title:e.title,body:e.body,created:e.created,updated:e.updated});
+    if(id===cur&&!dirty.has(id))setStatus('Saved');
+  }catch(err){
+    dirty.add(id);if(id===cur)setStatus('Not saved yet — retrying');
+    setTimeout(()=>{if(dirty.has(id))save(id)},5000);
+  }finally{
+    inflight.delete(id);
+    if(queued.delete(id))save(id);
+  }
+}
+function schedule(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,800);setStatus('Editing…')}
+function flush(){clearTimeout(saveTimer);for(const id of [...dirty]){const e=essays.get(id);if(e&&(e.title||e.body||!local))save(id)}}
+
+function onInput(){
+  const e=essays.get(cur);if(!e)return;
+  e.title=$('title').value;e.body=$('body').value;e.updated=Date.now();
+  if(!e.title&&!e.body&&!e.saved){renderList();return}
+  e.saved=true;dirty.add(cur);
+  $('countM').textContent=countText(e.body);autosize();renderList();schedule();
+}
+
+/* ---------- delete with undo ---------- */
+async function remove(){
+  const e=essays.get(cur);if(!e)return;
+  essays.delete(cur);dirty.delete(cur);undoItem={...e};cur=null;
+  renderList();showEditor();
+  if(local)persistLocal();else{try{await doc(e.id).delete()}catch(err){}}
+  $('tMsg').textContent='Essay deleted';$('toast').classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');undoItem=null},7000);
+}
+function undo(){
+  if(!undoItem)return;const e=undoItem;undoItem=null;$('toast').classList.remove('on');
+  essays.set(e.id,e);dirty.add(e.id);save(e.id);open(e.id);
+}
+
+/* ---------- loading ---------- */
+function ready(where){
+  $('where').textContent=where;$('newBtn').disabled=false;$('newBtn2').disabled=false;renderList();
+}
+function startLocal(){
+  local=true;
+  try{const a=JSON.parse(localStorage.getItem(LS)||'[]');for(const e of a)essays.set(e.id,{...e,saved:true})}catch(err){}
+  ready('Private to you. Saves as you type.');
+}
+/* ---------- events ---------- */
+$('newBtn').addEventListener('click',create);$('newBtn2').addEventListener('click',create);
+$('title').addEventListener('input',onInput);$('body').addEventListener('input',onInput);
+$('title').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('body').focus()}});
+$('q').addEventListener('input',ev=>{q=ev.target.value;renderList()});
+$('mEdit').addEventListener('click',()=>{mode='edit';showEditor()});
+$('mRead').addEventListener('click',()=>{flush();mode='read';showEditor()});
+$('back').addEventListener('click',()=>{flush();cur=null;renderList();showEditor()});
+$('delBtn').addEventListener('click',()=>{$('confirm').classList.add('on');$('noDel').focus()});
+$('noDel').addEventListener('click',()=>$('confirm').classList.remove('on'));
+$('yesDel').addEventListener('click',remove);
+$('tUndo').addEventListener('click',undo);
+document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();flush()}});
+addEventListener('beforeunload',()=>flush());
+addEventListener('resize',()=>{if(mode==='edit'&&cur)autosize()});
+
+/* ---------- backup ---------- */
+function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+$('exp').addEventListener('click',()=>{
+  flush();
+  const data=[...essays.values()].filter(e=>e.title||e.body).map(({id,title,body,created,updated})=>({id,title,body,created,updated}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'my-essays',version:1,essays:data},null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='my-essays-backup-'+localDate()+'.json';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('bmsg').textContent='Backup saved: '+data.length+(data.length===1?' essay.':' essays.');
+});
+$('imp').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.essays;
+    if(!Array.isArray(list))throw 0;
+    let n=0;
+    for(const e of list){
+      if(!e||typeof e.id!=='string')continue;
+      const have=essays.get(e.id),up=Number(e.updated)||Date.now();
+      if(have&&have.updated>=up)continue;
+      essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),created:Number(e.created)||up,updated:up,saved:true});n++;
+    }
+    persistLocal();renderList();if(cur)showEditor();
+    $('bmsg').textContent=n?'Imported '+n+(n===1?' essay.':' essays.'):'Nothing new in that backup.';
+  }catch(err){$('bmsg').textContent='That file isn\'t an essays backup.'}
+});
+
+startLocal();
+}
+</script>
+</body>
+</html>
