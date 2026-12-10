@@ -69,9 +69,34 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
 .backup label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .backup p{flex-basis:100%;margin:0;color:var(--mute);font-size:13px}
 </style>
+<style>
+.home{min-height:100vh;display:grid;place-items:center;padding:clamp(28px,6vw,96px) max(6vw,20px);background:var(--bg)}
+.home .in{max-width:900px;width:100%}
+#line{font:400 clamp(34px,6vw,72px)/1.12 Newsreader,Georgia,serif;margin:0 0 clamp(28px,5vw,48px);text-wrap:balance;white-space:pre-wrap}
+#lineEdit{width:100%;font:400 clamp(28px,5vw,56px)/1.15 Newsreader,Georgia,serif;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);color:var(--ink);resize:vertical;min-height:2.6em;margin:0 0 16px}
+.home .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.enter{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:999px;background:var(--acc);color:var(--bg);font-weight:600;font-size:17px;text-decoration:none}
+.enter:hover{filter:brightness(1.1)}
+.home .link{min-height:44px}
+.homelink{display:inline-block;color:var(--acc);font-weight:600;font-size:14px;text-decoration:none;margin:0 0 6px}
+</style>
+<section class="home" id="home" hidden>
+  <div class="in">
+    <p id="line"></p>
+    <label class="sr" for="lineEdit">Homepage sentence</label>
+    <textarea id="lineEdit" maxlength="300" hidden></textarea>
+    <div class="acts" id="homeActs">
+      <a class="enter" href="#essays">Read my essays →</a>
+    </div>
+    <div class="acts" id="lineActs" hidden>
+      <button class="pri" id="saveLine">Save</button><button id="cancelLine">Cancel</button>
+    </div>
+  </div>
+</section>
 <div class="app" id="app">
 <aside id="side">
   <div class="top">
+    <a class="homelink" href="#home">← Home</a>
     <h1>My essays</h1>
     <p id="where">Opening your notebook…</p>
     <button class="pri new" id="newBtn" disabled>New essay</button>
@@ -368,7 +393,7 @@ function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getM
 $('exp').addEventListener('click',()=>{
   flush();
   const data=written().map(({id,title,body,cat,created,updated})=>({id,title,body,cat:cat||'',created,updated}));
-  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'my-essays',version:2,categories:cats,essays:data},null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify({app:'my-essays',version:3,home:homeLine,categories:cats,essays:data},null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='my-essays-backup-'+localDate()+'.json';document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   $('bmsg').textContent='Backup saved: '+data.length+(data.length===1?' essay.':' essays.');
@@ -378,6 +403,7 @@ $('imp').addEventListener('change',async ev=>{
   try{
     const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.essays;
     if(!Array.isArray(list))throw 0;
+    if(typeof j.home==='string'&&j.home.trim()){homeLine=j.home.slice(0,300);saveHome();renderHome()}
     if(Array.isArray(j.categories))for(const c of j.categories)if(c&&typeof c.id==='string'&&!catById(c.id))cats.push(cleanCat(c));
     saveCats();
     let n=0;
@@ -410,6 +436,29 @@ $('catCancel').addEventListener('click',closeCatForm);
 document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();flush()}});
 addEventListener('beforeunload',flush);
 addEventListener('resize',()=>{if(mode==='edit'&&cur)autosize()});
+
+/* ---------- homepage ---------- */
+const LSH='my-essays.home.v1',DEFAULT_LINE='A quiet place for thinking in writing.';
+let homeLine=DEFAULT_LINE;
+try{const h=localStorage.getItem(LSH);if(h&&h.trim())homeLine=h}catch(err){}
+function saveHome(){try{localStorage.setItem(LSH,homeLine)}catch(err){}}
+function renderHome(){$('line').textContent=homeLine}
+function editLine(on){
+  $('line').hidden=on;$('lineEdit').hidden=!on;$('homeActs').hidden=on;$('lineActs').hidden=!on;
+  if(on){$('lineEdit').value=homeLine;$('lineEdit').focus();$('lineEdit').select()}
+}
+$('line').addEventListener('dblclick',()=>editLine(true));
+$('cancelLine').addEventListener('click',()=>editLine(false));
+$('saveLine').addEventListener('click',()=>{const v=$('lineEdit').value.trim();homeLine=v||DEFAULT_LINE;saveHome();renderHome();editLine(false)});
+$('lineEdit').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('saveLine').click()}if(ev.key==='Escape')$('cancelLine').click()});
+function route(){
+  const essaysView=location.hash==='#essays';
+  if(!essaysView)flush();
+  $('home').hidden=essaysView;$('app').hidden=!essaysView;$('toast').classList.remove('on');
+  document.title=essaysView?'My Essays':'Home';window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+renderHome();route();
 
 /* ---------- start ---------- */
 loadCats();
