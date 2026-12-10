@@ -68,6 +68,12 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
 .backup label{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0 12px}
 .backup label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .backup p{flex-basis:100%;margin:0;color:var(--mute);font-size:13px}
+.acct{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct .link{flex:none;min-height:40px}
+.mig{margin:0 20px 8px;padding:12px;border-radius:10px;background:var(--accbg);font-size:14px}
+.mig p{margin:0 0 8px}
+.mig .row{display:flex;gap:8px}.mig .row button{flex:1;min-height:40px;font-size:14px}
 </style>
 <style>
 .home{min-height:100vh;display:grid;place-items:center;padding:clamp(28px,6vw,96px) max(6vw,20px);background:var(--bg)}
@@ -80,6 +86,37 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
 .home .link{min-height:44px}
 .homelink{display:inline-block;color:var(--acc);font-weight:600;font-size:14px;text-decoration:none;margin:0 0 6px}
 </style>
+<style>
+.gate{min-height:100vh;display:grid;place-items:center;padding:32px max(6vw,20px)}
+.gate .card{width:100%;max-width:400px}
+.gate h1{font:600 44px/1.05 Newsreader,Georgia,serif;margin:0 0 8px}
+.gate p{color:var(--mute);margin:0 0 24px}
+.gate form{display:grid;gap:14px}
+.gate label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.gate .fld{min-height:48px}
+.gate .pri{min-height:48px;font-size:17px}
+.gate .msg{min-height:1.5em;margin:0;font-size:15px;color:var(--warn)}
+.gate .msg:empty{min-height:0}
+.gate .link{justify-self:start;padding:0;min-height:40px}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<section class="gate" id="loading"><div class="spin" role="status" aria-label="Loading"></div></section>
+<section class="gate" id="setup" hidden><div class="card">
+  <h1>My essays</h1>
+  <p id="setupMsg">This site isn't connected to Firebase yet. Paste your Firebase settings into the FIREBASE_CONFIG section near the bottom of index.html, then upload it again.</p>
+</div></section>
+<section class="gate" id="signin" hidden><div class="card">
+  <h1>My essays</h1>
+  <p>Sign in to read and write.</p>
+  <form id="signForm" novalidate>
+    <label>Email<input class="fld" id="email" type="email" autocomplete="username" inputmode="email"></label>
+    <label>Password<input class="fld" id="password" type="password" autocomplete="current-password"></label>
+    <p class="msg" id="signMsg" role="alert"></p>
+    <button class="pri" id="signBtn" type="submit">Sign in</button>
+    <button class="link" id="forgot" type="button">Forgot password?</button>
+  </form>
+</div></section>
 <section class="home" id="home" hidden>
   <div class="in">
     <p id="line"></p>
@@ -93,13 +130,17 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
     </div>
   </div>
 </section>
-<div class="app" id="app">
+<div class="app" id="app" hidden>
 <aside id="side">
   <div class="top">
     <a class="homelink" href="#home">← Home</a>
     <h1>My essays</h1>
     <p id="where">Opening your notebook…</p>
     <button class="pri new" id="newBtn" disabled>New essay</button>
+  </div>
+  <div class="mig" id="migrate" hidden>
+    <p id="migMsg"></p>
+    <div class="row"><button class="pri" id="migGo">Add them</button><button id="migNo">Not now</button></div>
   </div>
   <div class="find"><label class="sr" for="q">Search essays</label><input id="q" type="search" placeholder="Search titles and text" autocomplete="off"></div>
   <div class="scrollarea">
@@ -120,7 +161,8 @@ aside{background:var(--side);border-right:1px solid var(--line);display:flex;fle
   <div class="backup">
     <button id="exp">Export backup</button>
     <label>Import backup<input id="imp" type="file" accept=".json,application/json" class="sr"></label>
-    <p id="bmsg">Essays live in this browser. Export a backup now and then.</p>
+    <p id="bmsg">Export a backup now and then, just in case.</p>
+    <div class="acct"><span id="who"></span><button class="link" id="signOut">Sign out</button></div>
   </div>
 </aside>
 
@@ -176,7 +218,7 @@ main{display:flex;flex-direction:column;min-height:100vh}
   </div>
   <div class="welcome" id="welcome">
     <h2>A quiet place to write</h2>
-    <p>Your essays are kept privately in this browser on this device, and save as you type. Nobody else who visits the site can see them.</p>
+    <p>Your essays are private to your account and save as you type. They appear on every device you sign in on.</p>
     <button class="pri" id="newBtn2" disabled>Start an essay</button>
   </div>
   <div class="page" id="edit" hidden>
@@ -195,30 +237,57 @@ main{display:flex;flex-direction:column;min-height:100vh}
 </div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
-<script>
-{
+<script type="module">
+/* ======================================================================
+   FIREBASE SETTINGS: paste the values from your Firebase project here.
+   (Firebase console → Project settings → Your apps → SDK setup and configuration → Config)
+   These values are not secret; your security rules keep the essays private.
+   ====================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCF6XSS1u1LAc7pqEH0yzpg274aBtgrIAU",
+  authDomain: "thoughts-9413.firebaseapp.com",
+  projectId: "thoughts-9413",
+  storageBucket: "thoughts-9413.firebasestorage.app",
+  messagingSenderId: "818994321299",
+  appId: "1:818994321299:web:a74b5267d247a485373a66"
+};
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
 const $=id=>document.getElementById(id);
-const LS='my-essays.v1',LSC='my-essays.cats.v1';
+const LS='my-essays.v1',LSC='my-essays.cats.v1',LSH='my-essays.home.v1',LSM='my-essays.migrated.v1';
+const DEFAULT_CATS=[{id:'philosophy',name:'Philosophy',parent:null},{id:'maths',name:'Maths',parent:null},{id:'ai',name:'AI',parent:null}];
+const DEFAULT_LINE='A quiet place for thinking in writing.';
 const essays=new Map();
-let cats=[],cur=null,mode='edit',q='',filter='all',managing=false;
+let cats=[],homeLine=DEFAULT_LINE,cur=null,mode='edit',q='',filter='all',managing=false,editingLine=false;
 const dirty=new Set();
-let saveTimer=null,toastTimer=null,undoItem=null;
+let saveTimer=null,toastTimer=null,undoItem=null,outstanding=0,saveError='';
+let F=null,auth=null,db=null,uid=null,unsubs=[],essaysLoaded=false,settingsLoaded=false,seeded=false,migrateChecked=false;
 
 const fmt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 const words=s=>{const m=(s||'').trim().match(/\S+/g);return m?m.length:0};
 const countText=s=>{const w=words(s);return w+(w===1?' word':' words')+' · '+Math.max(1,Math.ceil(w/230))+' min read'};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(err){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(err){}};
 function setStatus(t){$('status').textContent=t}
 
-/* ---------- categories ---------- */
-function loadCats(){
-  let raw=null;try{raw=localStorage.getItem(LSC)}catch(err){}
-  if(raw===null){cats=[{id:'philosophy',name:'Philosophy',parent:null},{id:'maths',name:'Maths',parent:null},{id:'ai',name:'AI',parent:null}];saveCats();return}
-  try{const a=JSON.parse(raw);cats=Array.isArray(a)?a.filter(c=>c&&typeof c.id==='string').map(cleanCat):[]}catch(err){cats=[]}
+/* ---------- screens ---------- */
+function screen(name){
+  for(const id of ['loading','setup','signin'])$(id).hidden=id!==name;
+  if(name==='site')route();else{$('home').hidden=true;$('app').hidden=true}
 }
-const cleanCat=c=>({id:c.id,name:String(c.name||'Untitled').slice(0,60),parent:typeof c.parent==='string'&&c.parent?c.parent:null});
-function saveCats(){try{localStorage.setItem(LSC,JSON.stringify(cats))}catch(err){}}
+function route(){
+  if(!uid)return;
+  const essaysView=location.hash==='#essays';
+  if(!essaysView)flush();
+  $('home').hidden=essaysView;$('app').hidden=!essaysView;$('toast').classList.remove('on');
+  document.title=essaysView?'My Essays':'Home';window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+/* ---------- categories ---------- */
+const cleanCat=c=>({id:String(c.id),name:String(c.name||'Untitled').slice(0,60),parent:typeof c.parent==='string'&&c.parent?c.parent:null});
 const catById=id=>cats.find(c=>c.id===id);
 const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'});
 const kids=pid=>cats.filter(c=>c.parent===pid).sort(byName);
@@ -228,20 +297,15 @@ function descendants(id){const s=new Set([id]);let grew=true;while(grew){grew=fa
 function catPath(id){const out=[];let c=catById(id),g=0;while(c&&g++<20){out.unshift(c.name);c=c.parent?catById(c.parent):null}return out.join(' › ')}
 const catOf=e=>e.cat&&catById(e.cat)?e.cat:'';
 const written=()=>[...essays.values()].filter(e=>e.title||e.body);
-function inFilter(e){
-  if(filter==='all')return true;
-  if(filter==='none')return !catOf(e);
-  return descendants(filter).has(catOf(e));
-}
+function inFilter(e){if(filter==='all')return true;if(filter==='none')return !catOf(e);return descendants(filter).has(catOf(e))}
 function filterName(){return filter==='all'?'All essays':filter==='none'?'No category':catPath(filter)}
 
 function fillSelect(sel,firstLabel,value){
   sel.textContent='';
   const o=el('option',null,firstLabel);o.value='';sel.append(o);
-  walk((c,d)=>{const op=el('option',null,catPath(c.id));op.value=c.id;sel.append(op)});
+  walk(c=>{const op=el('option',null,catPath(c.id));op.value=c.id;sel.append(op)});
   sel.value=value&&catById(value)?value:'';
 }
-
 function renderCats(){
   if(filter!=='all'&&filter!=='none'&&!catById(filter))filter='all';
   const ul=$('catList');ul.textContent='';
@@ -264,7 +328,7 @@ function renderCats(){
     walk((c,d)=>{
       const li=el('li','mrow');li.style.paddingInlineStart=(d*18)+'px';
       const inp=el('input','fld');inp.value=c.name;inp.maxLength=60;inp.setAttribute('aria-label','Rename '+c.name);
-      inp.addEventListener('change',()=>{const v=inp.value.trim();if(v){c.name=v;saveCats();renderList();refreshSelects()}else inp.value=c.name});
+      inp.addEventListener('change',()=>{const v=inp.value.trim();if(v){c.name=v;saveSettings();renderList();refreshSelects()}else inp.value=c.name});
       const del=el('button',null,'Delete');del.setAttribute('aria-label','Delete '+c.name);
       del.addEventListener('click',()=>{
         if(del.dataset.armed){removeCat(c.id);return}
@@ -284,21 +348,18 @@ function refreshSelects(){
 function removeCat(id){
   const c=catById(id);if(!c)return;
   for(const k of cats)if(k.parent===id)k.parent=c.parent;
-  for(const e of essays.values())if(e.cat===id)e.cat=c.parent||'';
+  for(const e of essays.values())if(e.cat===id){e.cat=c.parent||'';writeEssay(e.id)}
   cats=cats.filter(k=>k.id!==id);
-  saveCats();persistLocal();renderCats();renderList();if(cur)showEditor();
+  saveSettings();renderCats();renderList();if(cur)showEditor();
 }
-function openCatForm(){
-  $('catForm').hidden=false;$('addCat').hidden=true;$('catMsg').textContent='';$('catName').value='';
-  refreshSelects();$('catName').focus();
-}
+function openCatForm(){$('catForm').hidden=false;$('addCat').hidden=true;$('catMsg').textContent='';$('catName').value='';refreshSelects();$('catName').focus()}
 function closeCatForm(){$('catForm').hidden=true;$('addCat').hidden=false}
 $('catForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const name=$('catName').value.trim(),parent=$('catParent').value||null;
   if(!name){$('catMsg').textContent='Give the category a name.';return}
   if(cats.some(c=>c.parent===parent&&c.name.toLowerCase()===name.toLowerCase())){$('catMsg').textContent='There is already a category called that here.';return}
-  const c={id:newId(),name,parent};cats.push(c);saveCats();
+  const c={id:newId(),name,parent};cats.push(c);saveSettings();
   closeCatForm();filter=c.id;renderCats();renderList();
 });
 
@@ -309,6 +370,7 @@ function renderList(){
   const shown=[...essays.values()].filter(e=>(e.title||e.body||e.id===cur)&&inFilter(e)&&(!needle||(e.title+' '+e.body).toLowerCase().includes(needle))).sort((a,b)=>b.updated-a.updated);
   const n=shown.filter(e=>e.title||e.body).length;
   $('listHead').textContent=filterName()+' · '+n+(n===1?' essay':' essays');
+  if(!essaysLoaded){ul.append(el('li','empty','Loading your essays…'));return}
   if(!shown.length){ul.append(el('li','empty',needle?'No essays match that search.':filter==='all'?'No essays yet. Start one above.':'Nothing in this category yet.'));return}
   for(const e of shown){
     const li=el('li'),b=el('button');
@@ -319,9 +381,7 @@ function renderList(){
     li.append(b);ul.append(li);
   }
 }
-
 function autosize(){const t=$('body');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
-
 function showEditor(){
   const e=essays.get(cur);
   $('welcome').hidden=!!e;$('bar').hidden=!e;
@@ -346,7 +406,6 @@ function showEditor(){
     for(const t of paras)box.append(el('p',null,t));
   }
 }
-
 function open(id){
   flush();cur=id;mode='edit';renderList();showEditor();window.scrollTo(0,0);
   setTimeout(()=>{const e=essays.get(id);if(e)(e.title?$('body'):$('title')).focus({preventScroll:true})},0);
@@ -356,15 +415,27 @@ function create(){
   essays.set(e.id,e);open(e.id);
 }
 
-/* ---------- saving ---------- */
-function persistLocal(){
-  try{localStorage.setItem(LS,JSON.stringify(written().map(({id,title,body,cat,created,updated})=>({id,title,body,cat:cat||'',created,updated}))))}
-  catch(err){setStatus('Could not save in this browser');return false}
-  return true;
+/* ---------- saving to Firebase ---------- */
+const essayRef=id=>F.doc(db,'users',uid,'essays',id);
+const settingsRef=()=>F.doc(db,'users',uid,'meta','settings');
+function updateSaveStatus(){
+  if(saveError)setStatus(saveError);
+  else if(dirty.size)setStatus('Editing…');
+  else if(outstanding)setStatus(navigator.onLine?'Saving…':'Saved on this device · will sync when online');
+  else setStatus('Saved');
 }
-function flush(){clearTimeout(saveTimer);if(!dirty.size)return;dirty.clear();if(persistLocal()&&cur)setStatus('Saved')}
-function schedule(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,600);setStatus('Editing…')}
-
+function track(p){
+  outstanding++;updateSaveStatus();
+  p.then(()=>{saveError=''},err=>{saveError='Not saved: '+(err&&err.code==='permission-denied'?'permission denied (check the security rules)':'please try again');console.error(err)})
+   .finally(()=>{outstanding--;updateSaveStatus()});
+}
+function writeEssay(id){
+  const e=essays.get(id);if(!e||!(e.title||e.body)||!uid)return;
+  track(F.setDoc(essayRef(id),{title:e.title,body:e.body,cat:e.cat||'',created:e.created,updated:e.updated}));
+}
+function saveSettings(){if(uid)track(F.setDoc(settingsRef(),{cats,home:homeLine}))}
+function flush(){clearTimeout(saveTimer);for(const id of [...dirty]){dirty.delete(id);writeEssay(id)}updateSaveStatus()}
+function schedule(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,700);updateSaveStatus()}
 function onInput(){
   const e=essays.get(cur);if(!e)return;
   e.title=$('title').value;e.body=$('body').value;e.updated=Date.now();
@@ -372,21 +443,64 @@ function onInput(){
 }
 $('catSel').addEventListener('change',()=>{
   const e=essays.get(cur);if(!e)return;
-  e.cat=$('catSel').value;dirty.add(cur);flush();renderCats();renderList();
+  e.cat=$('catSel').value;writeEssay(e.id);renderCats();renderList();
 });
+addEventListener('online',updateSaveStatus);addEventListener('offline',updateSaveStatus);
 
 /* ---------- delete with undo ---------- */
 function remove(){
   const e=essays.get(cur);if(!e)return;
   essays.delete(cur);dirty.delete(cur);undoItem={...e};cur=null;
-  persistLocal();renderList();renderCats();showEditor();
+  track(F.deleteDoc(essayRef(e.id)));
+  renderList();renderCats();showEditor();
   $('tMsg').textContent='Essay deleted';$('toast').classList.add('on');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');undoItem=null},7000);
 }
 function undo(){
   if(!undoItem)return;const e=undoItem;undoItem=null;$('toast').classList.remove('on');
-  essays.set(e.id,e);persistLocal();renderCats();open(e.id);
+  essays.set(e.id,e);writeEssay(e.id);renderCats();open(e.id);
 }
+
+/* ---------- homepage sentence ---------- */
+function renderHome(){$('line').textContent=homeLine}
+function editLine(on){
+  editingLine=on;
+  $('line').hidden=on;$('lineEdit').hidden=!on;$('homeActs').hidden=on;$('lineActs').hidden=!on;
+  if(on){$('lineEdit').value=homeLine;$('lineEdit').focus();$('lineEdit').select()}else renderHome();
+}
+$('line').addEventListener('dblclick',()=>editLine(true));
+$('cancelLine').addEventListener('click',()=>editLine(false));
+$('saveLine').addEventListener('click',()=>{homeLine=$('lineEdit').value.trim()||DEFAULT_LINE;saveSettings();editLine(false)});
+$('lineEdit').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('saveLine').click()}if(ev.key==='Escape')$('cancelLine').click()});
+
+/* ---------- essays saved in this browser by the older version ---------- */
+function localEssays(){
+  try{const a=JSON.parse(lsGet(LS)||'[]');return Array.isArray(a)?a.filter(e=>e&&typeof e.id==='string'&&(e.title||e.body)):[]}catch(err){return[]}
+}
+function localCats(){try{const a=JSON.parse(lsGet(LSC)||'null');return Array.isArray(a)?a.filter(c=>c&&typeof c.id==='string').map(cleanCat):null}catch(err){return null}}
+function checkMigration(){
+  if(migrateChecked||!essaysLoaded||!settingsLoaded)return;migrateChecked=true;
+  if(lsGet(LSM))return;
+  const missing=localEssays().filter(e=>{const h=essays.get(e.id);return !h||h.updated<(Number(e.updated)||0)});
+  if(!missing.length)return;
+  $('migMsg').textContent=missing.length+(missing.length===1?' essay':' essays')+' saved in this browser '+(missing.length===1?'is':'are')+' not in your account yet.';
+  $('migrate').hidden=false;
+}
+$('migGo').addEventListener('click',()=>{
+  const lc=localCats()||[];let addedCat=false;
+  for(const c of lc)if(!catById(c.id)){cats.push(c);addedCat=true}
+  if(addedCat)saveSettings();
+  let n=0;
+  for(const e of localEssays()){
+    const h=essays.get(e.id),up=Number(e.updated)||Date.now();
+    if(h&&h.updated>=up)continue;
+    essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||up,updated:up});
+    writeEssay(e.id);n++;
+  }
+  lsSet(LSM,'1');$('migrate').hidden=true;renderCats();renderList();
+  $('bmsg').textContent='Added '+n+(n===1?' essay':' essays')+' to your account.';
+});
+$('migNo').addEventListener('click',()=>{lsSet(LSM,'1');$('migrate').hidden=true});
 
 /* ---------- backup ---------- */
 function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -403,22 +517,96 @@ $('imp').addEventListener('change',async ev=>{
   try{
     const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.essays;
     if(!Array.isArray(list))throw 0;
-    if(typeof j.home==='string'&&j.home.trim()){homeLine=j.home.slice(0,300);saveHome();renderHome()}
-    if(Array.isArray(j.categories))for(const c of j.categories)if(c&&typeof c.id==='string'&&!catById(c.id))cats.push(cleanCat(c));
-    saveCats();
+    let changedSettings=false;
+    if(typeof j.home==='string'&&j.home.trim()){homeLine=j.home.slice(0,300);changedSettings=true;renderHome()}
+    if(Array.isArray(j.categories))for(const c of j.categories)if(c&&typeof c.id==='string'&&!catById(c.id)){cats.push(cleanCat(c));changedSettings=true}
+    if(changedSettings)saveSettings();
     let n=0;
     for(const e of list){
       if(!e||typeof e.id!=='string')continue;
       const have=essays.get(e.id),up=Number(e.updated)||Date.now();
       if(have&&have.updated>=up)continue;
-      essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||up,updated:up});n++;
+      essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||up,updated:up});
+      writeEssay(e.id);n++;
     }
-    persistLocal();renderCats();renderList();if(cur)showEditor();
+    renderCats();renderList();if(cur)showEditor();
     $('bmsg').textContent=n?'Imported '+n+(n===1?' essay.':' essays.'):'Nothing new in that backup.';
   }catch(err){$('bmsg').textContent='That file isn\'t an essays backup.'}
 });
 
-/* ---------- events ---------- */
+/* ---------- live sync ---------- */
+function listen(){
+  unsubs.push(F.onSnapshot(F.collection(db,'users',uid,'essays'),snap=>{
+    let touchedCur=false;
+    for(const ch of snap.docChanges()){
+      const id=ch.doc.id;
+      if(dirty.has(id))continue;
+      if(ch.type==='removed'){essays.delete(id);if(id===cur){cur=null;touchedCur=true}continue}
+      const v=ch.doc.data(),have=essays.get(id);
+      if(have&&have.updated>(Number(v.updated)||0))continue;
+      essays.set(id,{id,title:String(v.title||''),body:String(v.body||''),cat:typeof v.cat==='string'?v.cat:'',created:Number(v.created)||Date.now(),updated:Number(v.updated)||Date.now()});
+      if(id===cur)touchedCur=true;
+    }
+    if(!snap.metadata.fromCache||snap.size)essaysLoaded=true;
+    if(!snap.metadata.fromCache){essaysLoaded=true;checkMigration()}
+    renderCats();renderList();
+    const typing=document.activeElement===$('title')||document.activeElement===$('body');
+    if(touchedCur&&!typing)showEditor();
+  },err=>{console.error(err);$('where').textContent='Could not load your essays ('+(err.code||'error')+').'}));
+  unsubs.push(F.onSnapshot(settingsRef(),snap=>{
+    if(!snap.exists()){
+      if(!snap.metadata.fromCache&&!seeded){
+        seeded=true;
+        cats=localCats()||DEFAULT_CATS.map(c=>({...c}));
+        const h=lsGet(LSH);homeLine=h&&h.trim()?h:DEFAULT_LINE;
+        saveSettings();settingsLoaded=true;
+      }
+    }else{
+      const v=snap.data();
+      cats=Array.isArray(v.cats)?v.cats.filter(c=>c&&typeof c.id==='string').map(cleanCat):[];
+      if(!editingLine)homeLine=typeof v.home==='string'&&v.home.trim()?v.home.slice(0,300):DEFAULT_LINE;
+      settingsLoaded=true;
+    }
+    if(!editingLine)renderHome();
+    renderCats();renderList();if(cur&&mode==='read')showEditor();
+    checkMigration();
+  },err=>console.error(err)));
+}
+function reset(){
+  for(const u of unsubs)try{u()}catch(err){}
+  unsubs=[];essays.clear();cats=[];cur=null;filter='all';q='';$('q').value='';
+  essaysLoaded=settingsLoaded=seeded=migrateChecked=false;dirty.clear();homeLine=DEFAULT_LINE;
+  $('migrate').hidden=true;renderList();showEditor();
+}
+
+/* ---------- sign in ---------- */
+const authMessage=code=>({
+  'auth/invalid-credential':'That email or password is not right.',
+  'auth/wrong-password':'That email or password is not right.',
+  'auth/user-not-found':'That email or password is not right.',
+  'auth/invalid-email':'That doesn\'t look like an email address.',
+  'auth/too-many-requests':'Too many tries. Wait a few minutes, or reset your password.',
+  'auth/network-request-failed':'No internet connection. Check it and try again.',
+  'auth/user-disabled':'This account has been switched off in Firebase.'
+}[code]||'Could not sign in ('+code+').');
+$('signForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const email=$('email').value.trim(),pw=$('password').value;
+  if(!email||!pw){$('signMsg').textContent='Enter your email and password.';return}
+  $('signBtn').disabled=true;$('signMsg').textContent='Signing in…';
+  try{await F.signInWithEmailAndPassword(auth,email,pw);$('password').value='';$('signMsg').textContent=''}
+  catch(err){$('signMsg').textContent=authMessage(err.code)}
+  finally{$('signBtn').disabled=false}
+});
+$('forgot').addEventListener('click',async()=>{
+  const email=$('email').value.trim();
+  if(!email){$('signMsg').textContent='Type your email above first, then press "Forgot password?" again.';$('email').focus();return}
+  try{await F.sendPasswordResetEmail(auth,email);$('signMsg').textContent='If that email has an account, a reset link is on its way. Check your inbox and spam folder.'}
+  catch(err){$('signMsg').textContent=err.code==='auth/invalid-email'?authMessage(err.code):'If that email has an account, a reset link is on its way.'}
+});
+$('signOut').addEventListener('click',async()=>{flush();try{await F.signOut(auth)}catch(err){}});
+
+/* ---------- other events ---------- */
 $('newBtn').addEventListener('click',create);$('newBtn2').addEventListener('click',create);
 $('title').addEventListener('input',onInput);$('body').addEventListener('input',onInput);
 $('title').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('body').focus()}});
@@ -434,39 +622,41 @@ $('manage').addEventListener('click',()=>{managing=!managing;closeCatForm();rend
 $('addCat').addEventListener('click',openCatForm);
 $('catCancel').addEventListener('click',closeCatForm);
 document.addEventListener('keydown',ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();flush()}});
-addEventListener('beforeunload',flush);
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
 addEventListener('resize',()=>{if(mode==='edit'&&cur)autosize()});
 
-/* ---------- homepage ---------- */
-const LSH='my-essays.home.v1',DEFAULT_LINE='A quiet place for thinking in writing.';
-let homeLine=DEFAULT_LINE;
-try{const h=localStorage.getItem(LSH);if(h&&h.trim())homeLine=h}catch(err){}
-function saveHome(){try{localStorage.setItem(LSH,homeLine)}catch(err){}}
-function renderHome(){$('line').textContent=homeLine}
-function editLine(on){
-  $('line').hidden=on;$('lineEdit').hidden=!on;$('homeActs').hidden=on;$('lineActs').hidden=!on;
-  if(on){$('lineEdit').value=homeLine;$('lineEdit').focus();$('lineEdit').select()}
-}
-$('line').addEventListener('dblclick',()=>editLine(true));
-$('cancelLine').addEventListener('click',()=>editLine(false));
-$('saveLine').addEventListener('click',()=>{const v=$('lineEdit').value.trim();homeLine=v||DEFAULT_LINE;saveHome();renderHome();editLine(false)});
-$('lineEdit').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('saveLine').click()}if(ev.key==='Escape')$('cancelLine').click()});
-function route(){
-  const essaysView=location.hash==='#essays';
-  if(!essaysView)flush();
-  $('home').hidden=essaysView;$('app').hidden=!essaysView;$('toast').classList.remove('on');
-  document.title=essaysView?'My Essays':'Home';window.scrollTo(0,0);
-}
-addEventListener('hashchange',route);
-renderHome();route();
-
 /* ---------- start ---------- */
-loadCats();
-try{const a=JSON.parse(localStorage.getItem(LS)||'[]');for(const e of a)if(e&&typeof e.id==='string')essays.set(e.id,{id:e.id,title:String(e.title||''),body:String(e.body||''),cat:typeof e.cat==='string'?e.cat:'',created:Number(e.created)||Date.now(),updated:Number(e.updated)||Date.now()})}catch(err){}
-$('where').textContent='Private to you. Saves as you type.';
-$('newBtn').disabled=false;$('newBtn2').disabled=false;
-renderCats();renderList();
+async function start(){
+  renderHome();renderList();
+  if(!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith('PASTE')){screen('setup');return}
+  try{
+    const [A,Au,Fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+    F={...Au,...Fs};
+    const app=A.initializeApp(FIREBASE_CONFIG);
+    auth=Au.getAuth(app);
+    try{db=Fs.initializeFirestore(app,{localCache:Fs.persistentLocalCache({tabManager:Fs.persistentMultipleTabManager()})})}
+    catch(err){db=Fs.getFirestore(app)}
+  }catch(err){
+    console.error(err);
+    $('setupMsg').textContent='Could not reach Firebase. Check your internet connection and reload the page.';
+    screen('setup');return;
+  }
+  F.onAuthStateChanged(auth,user=>{
+    if(user){
+      if(uid===user.uid)return;
+      reset();uid=user.uid;
+      $('who').textContent='Signed in as '+(user.email||'you');
+      $('where').textContent='Private to you. Syncs across your devices.';
+      $('newBtn').disabled=false;$('newBtn2').disabled=false;
+      listen();screen('site');
+    }else{
+      uid=null;reset();screen('signin');
+    }
+  });
 }
+start();
+
 </script>
 </body>
 </html>
